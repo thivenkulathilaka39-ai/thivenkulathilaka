@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#12100f">
+<title>Hidara — Thiven's Music</title>
+<style>
+:root{--bg:#12100f;--panel:#1d1917;--panel2:#28211d;--text:#f8f1e9;--muted:#a99c91;--orange:#ff8a36;--amber:#ffc06b}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 80% -10%,#4a2617 0,transparent 38%),var(--bg);color:var(--text);font-family:Inter,system-ui,-apple-system,Segoe UI,sans-serif;min-height:100vh;padding-bottom:112px}
+header{padding:26px 20px 12px;max-width:900px;margin:auto}.brand{font-size:13px;letter-spacing:3px;color:var(--orange);font-weight:800}.hello{font-size:30px;font-weight:800;margin:10px 0 4px}.sub{color:var(--muted);font-size:14px}
+main{max-width:900px;margin:auto;padding:12px 18px}.section-head{display:flex;align-items:center;justify-content:space-between;margin:25px 2px 13px}.section-head h2{font-size:19px;margin:0}.section-head span{font-size:12px;color:var(--muted)}
+.search{width:100%;background:#211c19;border:1px solid #3a3029;border-radius:15px;padding:14px 16px;color:var(--text);font-size:15px;outline:none}.search:focus{border-color:var(--orange)}
+.quick{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}.quick button{border:0;border-radius:13px;background:linear-gradient(110deg,#3c281d,#29201b);color:var(--text);padding:14px;text-align:left;font-weight:700;min-height:58px;cursor:pointer}.quick b{color:var(--amber);margin-right:8px}
+.mix-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}.mix{background:var(--panel);border-radius:17px;padding:10px;cursor:pointer;transition:.2s}.mix:hover{transform:translateY(-2px)}.cover{aspect-ratio:1;border-radius:12px;display:grid;place-items:center;font-size:42px;background:linear-gradient(135deg,#9a4a22,#251713 70%);overflow:hidden}.cover.alt{background:linear-gradient(135deg,#d28a48,#4d2a20)}.cover.cool{background:linear-gradient(135deg,#52616b,#1c2228)}.cover.pink{background:linear-gradient(135deg,#89515c,#271b27)}.mix h3{font-size:14px;margin:10px 2px 3px}.mix p{font-size:12px;color:var(--muted);margin:0 2px 3px}
+.track-list{background:var(--panel);border-radius:16px;padding:4px 12px}.track{display:flex;align-items:center;gap:12px;padding:11px 2px;border-bottom:1px solid #352d28}.track:last-child{border:0}.art{width:46px;height:46px;border-radius:9px;background:linear-gradient(135deg,#c26a36,#37221a);display:grid;place-items:center;font-size:20px;flex:none}.track-info{min-width:0;flex:1}.track-info strong{display:block;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.track-info small{color:var(--muted);font-size:12px}.play{border:0;background:#38271e;color:var(--amber);width:38px;height:38px;border-radius:50%;font-size:16px;cursor:pointer}
+.player{position:fixed;bottom:0;left:0;right:0;background:rgba(23,19,17,.96);backdrop-filter:blur(16px);border-top:1px solid #3b2d24;padding:10px 16px 15px;z-index:5}.now{max-width:850px;margin:auto;display:flex;align-items:center;gap:12px}.now .art{width:42px;height:42px}.now-info{flex:1;min-width:0}.now-info strong{font-size:13px;display:block}.now-info small{color:var(--muted);font-size:11px}.controls{display:flex;align-items:center;gap:14px}.controls button{border:0;background:none;color:var(--text);font-size:20px;cursor:pointer}.controls .main-play{background:var(--orange);color:#21140d;border-radius:50%;width:38px;height:38px;font-size:16px;font-weight:900}.nav{max-width:850px;margin:9px auto 0;display:flex;justify-content:space-around;color:var(--muted);font-size:11px}.nav button{background:none;border:0;color:inherit;display:grid;gap:3px;justify-items:center;font-size:11px;cursor:pointer}.nav button.active{color:var(--amber)}.nav i{font-style:normal;font-size:18px}
+footer{text-align:center;color:#776b62;font-size:11px;padding:20px}
+@media(min-width:650px){.mix-grid{grid-template-columns:repeat(4,1fr)}.quick{grid-template-columns:repeat(4,1fr)}header{padding-top:38px}.hello{font-size:36px}}
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">H I D A R A</div>
+  <div class="hello" id="greeting">Good evening, Thiven</div>
+  <div class="sub">A little music for your day.</div>
+</header>
+<main>
+  <input class="search" id="search" type="search" placeholder="Search songs, artists and albums…" aria-label="Search music">
+  <div class="section-head"><h2>Made for you</h2><span>YOUR MIXES</span></div>
+  <div class="mix-grid" id="mixes">
+    <article class="mix" data-search="daily mix 1 favourites"><div class="cover">♫</div><h3>Daily Mix 1</h3><p>Your familiar favourites</p></article>
+    <article class="mix" data-search="calm chill peaceful"><div class="cover alt">☁</div><h3>Calm</h3><p>Take it slow</p></article>
+    <article class="mix" data-search="energetic upbeat"><div class="cover cool">⚡</div><h3>Energetic</h3><p>Bring the energy</p></article>
+    <article class="mix" data-search="rediscover old favourites"><div class="cover pink">✦</div><h3>Rediscover</h3><p>Old favourites, again</p></article>
+  </div>
+  <div class="section-head"><h2>Quick picks</h2><span>START LISTENING</span></div>
+  <div class="quick">
+    <button onclick="playTrack('Golden Hour','JVKE')"><b>▶</b> Golden Hour</button>
+    <button onclick="playTrack('Until I Found You','Stephen Sanchez')"><b>▶</b> Until I Found You</button>
+    <button onclick="playTrack('Night Changes','One Direction')"><b>▶</b> Night Changes</button>
+    <button onclick="playTrack('Perfect','Ed Sheeran')"><b>▶</b> Perfect</button>
+  </div>
+  <div class="section-head"><h2>Recently played</h2><span>DEMO TRACKS</span></div>
+  <div class="track-list" id="tracks">
+    <div class="track" data-search="golden hour jvke"><div class="art">🌅</div><div class="track-info"><strong>Golden Hour</strong><small>JVKE</small></div><button class="play" onclick="playTrack('Golden Hour','JVKE')">▶</button></div>
+    <div class="track" data-search="until i found you stephen sanchez"><div class="art">♡</div><div class="track-info"><strong>Until I Found You</strong><small>Stephen Sanchez</small></div><button class="play" onclick="playTrack('Until I Found You','Stephen Sanchez')">▶</button></div>
+    <div class="track" data-search="night changes one direction"><div class="art">🌙</div><div class="track-info"><strong>Night Changes</strong><small>One Direction</small></div><button class="play" onclick="playTrack('Night Changes','One Direction')">▶</button></div>
+    <div class="track" data-search="perfect ed sheeran"><div class="art">✨</div><div class="track-info"><strong>Perfect</strong><small>Ed Sheeran</small></div><button class="play" onclick="playTrack('Perfect','Ed Sheeran')">▶</button></div>
+  </div>
+</main>
+<footer>Hidara-inspired personal demo · Made for Thiven</footer>
+<div class="player">
+  <div class="now">
+    <div class="art" id="nowArt">♫</div>
+    <div class="now-info"><strong id="nowTitle">Choose a song</strong><small id="nowArtist">Your player is ready</small></div>
+    <div class="controls"><button aria-label="Previous">⏮</button><button class="main-play" id="toggle" onclick="togglePlay()">▶</button><button aria-label="Next">⏭</button></div>
+  </div>
+  <div class="nav">
+    <button class="active" onclick="navTo(this,'Home')"><i>⌂</i>Home</button>
+    <button onclick="navTo(this,'Explore')"><i>⌕</i>Explore</button>
+    <button onclick="navTo(this,'Library')"><i>▤</i>Library</button>
+    <button onclick="navTo(this,'Settings')"><i>⚙</i>Settings</button>
+  </div>
+</div>
+<script>
+// EDIT YOUR NAME HERE:
+const YOUR_NAME = "Thiven";
+const hour = new Date().getHours();
+const greeting = hour < 12 ? "Good morning" : hour < 17 ? "Good afternoon" : "Good evening";
+document.getElementById("greeting").textContent = `${greeting}, ${YOUR_NAME}`;
+
+let playing = false;
+function playTrack(title, artist){
+  document.getElementById("nowTitle").textContent = title;
+  document.getElementById("nowArtist").textContent = artist + " · demo player";
+  document.getElementById("toggle").textContent = "Ⅱ";
+  playing = true;
+}
+function togglePlay(){
+  playing = !playing;
+  document.getElementById("toggle").textContent = playing ? "Ⅱ" : "▶";
+}
+function navTo(button, page){
+  document.querySelectorAll(".nav button").forEach(b=>b.classList.remove("active"));
+  button.classList.add("active");
+  if(page !== "Home") alert(page + " is a demo tab. Add your own content here.");
+}
+document.getElementById("search").addEventListener("input", e=>{
+  const q = e.target.value.toLowerCase().trim();
+  document.querySelectorAll("[data-search]").forEach(item=>{
+    item.style.display = item.dataset.search.includes(q) ? "" : "none";
+  });
+});
+</script>
+</body>
+</html>

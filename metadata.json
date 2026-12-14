@@ -1,0 +1,6 @@
+{
+  "name": "THIVIFY",
+  "description": "Independent music streaming platform for artists and fans with live audio playback, direct tipping, and community forums.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

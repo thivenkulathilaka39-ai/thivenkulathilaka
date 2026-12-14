@@ -1,0 +1,203 @@
+{
+  "entities": {
+    "UserPublicProfile": {
+      "title": "UserPublicProfile",
+      "description": "Public listener or artist identity without PII.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "displayName": { "type": "string", "minLength": 1, "maxLength": 60 },
+        "role": { "type": "string", "enum": ["listener", "artist"] },
+        "bio": { "type": "string", "maxLength": 280 },
+        "avatarHue": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "displayName", "role", "createdAt", "updatedAt"]
+    },
+    "UserPrivateInfo": {
+      "title": "UserPrivateInfo",
+      "description": "Strictly private PII document for authenticated user.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "email": { "type": "string", "maxLength": 160 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "email", "updatedAt"]
+    },
+    "Artist": {
+      "title": "Artist",
+      "description": "Independent artist profile on THIVIFY.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "name": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "genre": { "type": "string", "minLength": 1, "maxLength": 40 },
+        "location": { "type": "string", "maxLength": 80 },
+        "bio": { "type": "string", "minLength": 1, "maxLength": 500 },
+        "payoutHandle": { "type": "string", "maxLength": 60 },
+        "coverPreset": { "type": "string", "enum": ["amber", "cobalt", "crimson", "emerald", "plum", "obsidian"] },
+        "visibility": { "type": "string", "enum": ["public"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "name", "genre", "bio", "coverPreset", "visibility", "createdAt", "updatedAt"]
+    },
+    "Track": {
+      "title": "Track",
+      "description": "Independent music release playable on THIVIFY.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "artistId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "artistName": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "title": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "album": { "type": "string", "maxLength": 100 },
+        "genre": { "type": "string", "minLength": 1, "maxLength": 40 },
+        "durationSec": { "type": "number" },
+        "bpm": { "type": "number" },
+        "musicalKey": { "type": "string", "maxLength": 20 },
+        "mood": { "type": "string", "enum": ["warm", "calm", "energetic", "melancholic", "groove"] },
+        "coverPreset": { "type": "string", "enum": ["amber", "cobalt", "crimson", "emerald", "plum", "obsidian"] },
+        "linerNotes": { "type": "string", "maxLength": 400 },
+        "playCount": { "type": "number" },
+        "visibility": { "type": "string", "enum": ["public"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "artistId", "artistName", "title", "genre", "durationSec", "bpm", "mood", "coverPreset", "playCount", "visibility", "createdAt", "updatedAt"]
+    },
+    "Tip": {
+      "title": "Tip",
+      "description": "Direct fan-to-artist financial tip and supporter shoutout.",
+      "type": "object",
+      "properties": {
+        "senderId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "senderName": { "type": "string", "minLength": 1, "maxLength": 60 },
+        "artistId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "artistName": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "trackId": { "type": "string", "maxLength": 128 },
+        "trackTitle": { "type": "string", "maxLength": 100 },
+        "amountCents": { "type": "number" },
+        "message": { "type": "string", "maxLength": 240 },
+        "visibility": { "type": "string", "enum": ["public"] },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["senderId", "senderName", "artistId", "artistName", "amountCents", "visibility", "createdAt"]
+    },
+    "ForumThread": {
+      "title": "ForumThread",
+      "description": "Community forum discussion thread for independent artists and fans.",
+      "type": "object",
+      "properties": {
+        "authorId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "authorName": { "type": "string", "minLength": 1, "maxLength": 60 },
+        "authorRole": { "type": "string", "enum": ["listener", "artist"] },
+        "category": { "type": "string", "enum": ["Track Feedback", "Production & Gear", "Artist Q&A", "Collaborations", "Listening Parties"] },
+        "title": { "type": "string", "minLength": 3, "maxLength": 140 },
+        "body": { "type": "string", "minLength": 5, "maxLength": 2000 },
+        "linkedTrackId": { "type": "string", "maxLength": 128 },
+        "linkedTrackTitle": { "type": "string", "maxLength": 100 },
+        "replyCount": { "type": "number" },
+        "voteCount": { "type": "number" },
+        "visibility": { "type": "string", "enum": ["public"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["authorId", "authorName", "authorRole", "category", "title", "body", "replyCount", "voteCount", "visibility", "createdAt", "updatedAt"]
+    },
+    "ForumReply": {
+      "title": "ForumReply",
+      "description": "Reply inside a community forum thread.",
+      "type": "object",
+      "properties": {
+        "threadId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "authorId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "authorName": { "type": "string", "minLength": 1, "maxLength": 60 },
+        "authorRole": { "type": "string", "enum": ["listener", "artist"] },
+        "body": { "type": "string", "minLength": 1, "maxLength": 1000 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["threadId", "authorId", "authorName", "authorRole", "body", "createdAt"]
+    },
+    "ForumVote": {
+      "title": "ForumVote",
+      "description": "Per-user vote record on a forum thread.",
+      "type": "object",
+      "properties": {
+        "threadId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "userId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["threadId", "userId", "createdAt"]
+    },
+    "LikedTrack": {
+      "title": "LikedTrack",
+      "description": "Saved/liked track reference in user library.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "trackId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "trackId", "createdAt"]
+    },
+    "Playlist": {
+      "title": "Playlist",
+      "description": "User-curated playlist.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "name": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "description": { "type": "string", "maxLength": 240 },
+        "trackIds": { "type": "array" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "name", "trackIds", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}/public/profile": {
+      "schema": { "$ref": "#/entities/UserPublicProfile" },
+      "description": "Public user display name and role."
+    },
+    "/users/{userId}/private/info": {
+      "schema": { "$ref": "#/entities/UserPrivateInfo" },
+      "description": "Private PII (email) accessible only to the owning user."
+    },
+    "/users/{userId}/likedTracks/{trackId}": {
+      "schema": { "$ref": "#/entities/LikedTrack" },
+      "description": "User library liked tracks."
+    },
+    "/artists/{artistId}": {
+      "schema": { "$ref": "#/entities/Artist" },
+      "description": "Independent artist profiles."
+    },
+    "/tracks/{trackId}": {
+      "schema": { "$ref": "#/entities/Track" },
+      "description": "Independent artist tracks."
+    },
+    "/tips/{tipId}": {
+      "schema": { "$ref": "#/entities/Tip" },
+      "description": "Direct fan-to-artist tips and supporter notes."
+    },
+    "/forumThreads/{threadId}": {
+      "schema": { "$ref": "#/entities/ForumThread" },
+      "description": "Community forum threads."
+    },
+    "/forumThreads/{threadId}/replies/{replyId}": {
+      "schema": { "$ref": "#/entities/ForumReply" },
+      "description": "Replies on a forum thread."
+    },
+    "/forumThreads/{threadId}/votes/{voteUserId}": {
+      "schema": { "$ref": "#/entities/ForumVote" },
+      "description": "Per-user upvotes on a forum thread."
+    },
+    "/playlists/{playlistId}": {
+      "schema": { "$ref": "#/entities/Playlist" },
+      "description": "User playlists."
+    }
+  }
+}

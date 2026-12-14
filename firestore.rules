@@ -1,0 +1,327 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Pillar 4.1: Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Pillar 3: Global Primitives ---
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+    function incoming() {
+      return request.resource.data;
+    }
+    function existing() {
+      return resource.data;
+    }
+    function isSignedIn() {
+      return request.auth != null;
+    }
+    function isVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+    function isValidCoverPreset(preset) {
+      return preset in ['amber', 'cobalt', 'crimson', 'emerald', 'plum', 'obsidian'];
+    }
+    function isValidMood(mood) {
+      return mood in ['warm', 'calm', 'energetic', 'melancholic', 'groove'];
+    }
+    function isValidCategory(category) {
+      return category in ['Track Feedback', 'Production & Gear', 'Artist Q&A', 'Collaborations', 'Listening Parties'];
+    }
+
+    // --- Validation Blueprints (Anti-Update-Gap) ---
+    function isValidUserPublicProfile(data) {
+      return data.keys().hasAll(['uid', 'displayName', 'role', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'displayName', 'role', 'bio', 'avatarHue', 'createdAt', 'updatedAt'])
+        && isValidId(data.uid)
+        && data.uid == request.auth.uid
+        && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 60
+        && data.role in ['listener', 'artist']
+        && (!('bio' in data) || (data.bio is string && data.bio.size() <= 280))
+        && (!('avatarHue' in data) || (data.avatarHue is number && data.avatarHue >= 0 && data.avatarHue <= 360))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidUserPrivateInfo(data) {
+      return data.keys().hasAll(['uid', 'email', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'email', 'updatedAt'])
+        && isValidId(data.uid)
+        && data.uid == request.auth.uid
+        && data.email is string && data.email.size() <= 160
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidArtist(data) {
+      return data.keys().hasAll(['ownerId', 'name', 'genre', 'bio', 'coverPreset', 'visibility', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['ownerId', 'name', 'genre', 'location', 'bio', 'payoutHandle', 'coverPreset', 'visibility', 'createdAt', 'updatedAt'])
+        && isValidId(data.ownerId)
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 80
+        && data.genre is string && data.genre.size() >= 1 && data.genre.size() <= 40
+        && (!('location' in data) || (data.location is string && data.location.size() <= 80))
+        && data.bio is string && data.bio.size() >= 1 && data.bio.size() <= 500
+        && (!('payoutHandle' in data) || (data.payoutHandle is string && data.payoutHandle.size() <= 60))
+        && isValidCoverPreset(data.coverPreset)
+        && data.visibility == 'public'
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidTrack(data) {
+      return data.keys().hasAll(['ownerId', 'artistId', 'artistName', 'title', 'genre', 'durationSec', 'bpm', 'mood', 'coverPreset', 'playCount', 'visibility', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['ownerId', 'artistId', 'artistName', 'title', 'album', 'genre', 'durationSec', 'bpm', 'musicalKey', 'mood', 'coverPreset', 'linerNotes', 'playCount', 'visibility', 'createdAt', 'updatedAt'])
+        && isValidId(data.ownerId)
+        && isValidId(data.artistId)
+        && data.artistName is string && data.artistName.size() >= 1 && data.artistName.size() <= 80
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 100
+        && (!('album' in data) || (data.album is string && data.album.size() <= 100))
+        && data.genre is string && data.genre.size() >= 1 && data.genre.size() <= 40
+        && data.durationSec is int && data.durationSec >= 30 && data.durationSec <= 900
+        && data.bpm is int && data.bpm >= 50 && data.bpm <= 200
+        && (!('musicalKey' in data) || (data.musicalKey is string && data.musicalKey.size() <= 20))
+        && isValidMood(data.mood)
+        && isValidCoverPreset(data.coverPreset)
+        && (!('linerNotes' in data) || (data.linerNotes is string && data.linerNotes.size() <= 400))
+        && data.playCount is int && data.playCount >= 0
+        && data.visibility == 'public'
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidTip(data) {
+      return data.keys().hasAll(['senderId', 'senderName', 'artistId', 'artistName', 'amountCents', 'visibility', 'createdAt'])
+        && data.keys().hasOnly(['senderId', 'senderName', 'artistId', 'artistName', 'trackId', 'trackTitle', 'amountCents', 'message', 'visibility', 'createdAt'])
+        && isValidId(data.senderId)
+        && data.senderId == request.auth.uid
+        && data.senderName is string && data.senderName.size() >= 1 && data.senderName.size() <= 60
+        && isValidId(data.artistId)
+        && data.artistName is string && data.artistName.size() >= 1 && data.artistName.size() <= 80
+        && (!('trackId' in data) || (data.trackId is string && data.trackId.size() <= 128))
+        && (!('trackTitle' in data) || (data.trackTitle is string && data.trackTitle.size() <= 100))
+        && data.amountCents is int && data.amountCents >= 100 && data.amountCents <= 50000
+        && (!('message' in data) || (data.message is string && data.message.size() <= 240))
+        && data.visibility == 'public'
+        && data.createdAt == request.time;
+    }
+
+    function isValidForumThread(data) {
+      return data.keys().hasAll(['authorId', 'authorName', 'authorRole', 'category', 'title', 'body', 'replyCount', 'voteCount', 'visibility', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['authorId', 'authorName', 'authorRole', 'category', 'title', 'body', 'linkedTrackId', 'linkedTrackTitle', 'replyCount', 'voteCount', 'visibility', 'createdAt', 'updatedAt'])
+        && isValidId(data.authorId)
+        && data.authorName is string && data.authorName.size() >= 1 && data.authorName.size() <= 60
+        && data.authorRole in ['listener', 'artist']
+        && isValidCategory(data.category)
+        && data.title is string && data.title.size() >= 3 && data.title.size() <= 140
+        && data.body is string && data.body.size() >= 5 && data.body.size() <= 2000
+        && (!('linkedTrackId' in data) || (data.linkedTrackId is string && data.linkedTrackId.size() <= 128))
+        && (!('linkedTrackTitle' in data) || (data.linkedTrackTitle is string && data.linkedTrackTitle.size() <= 100))
+        && data.replyCount is int && data.replyCount >= 0
+        && data.voteCount is int && data.voteCount >= 0
+        && data.visibility == 'public'
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidForumReply(data, threadId) {
+      return data.keys().hasAll(['threadId', 'authorId', 'authorName', 'authorRole', 'body', 'createdAt'])
+        && data.keys().hasOnly(['threadId', 'authorId', 'authorName', 'authorRole', 'body', 'createdAt'])
+        && isValidId(data.threadId)
+        && data.threadId == threadId
+        && isValidId(data.authorId)
+        && data.authorId == request.auth.uid
+        && data.authorName is string && data.authorName.size() >= 1 && data.authorName.size() <= 60
+        && data.authorRole in ['listener', 'artist']
+        && data.body is string && data.body.size() >= 1 && data.body.size() <= 1000
+        && data.createdAt == request.time;
+    }
+
+    function isValidForumVote(data, threadId, voteUserId) {
+      return data.keys().hasAll(['threadId', 'userId', 'createdAt'])
+        && data.keys().hasOnly(['threadId', 'userId', 'createdAt'])
+        && isValidId(data.threadId)
+        && data.threadId == threadId
+        && isValidId(data.userId)
+        && data.userId == request.auth.uid
+        && voteUserId == request.auth.uid
+        && data.createdAt == request.time;
+    }
+
+    function isValidLikedTrack(data, userId, trackId) {
+      return data.keys().hasAll(['userId', 'trackId', 'createdAt'])
+        && data.keys().hasOnly(['userId', 'trackId', 'createdAt'])
+        && isValidId(data.userId)
+        && data.userId == userId
+        && isValidId(data.trackId)
+        && data.trackId == trackId
+        && data.createdAt == request.time;
+    }
+
+    function isValidPlaylist(data) {
+      return data.keys().hasAll(['ownerId', 'name', 'trackIds', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['ownerId', 'name', 'description', 'trackIds', 'createdAt', 'updatedAt'])
+        && isValidId(data.ownerId)
+        && data.ownerId == request.auth.uid
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 80
+        && (!('description' in data) || (data.description is string && data.description.size() <= 240))
+        && data.trackIds is list
+        && data.trackIds.size() <= 50
+        && (data.trackIds.size() == 0 || (data.trackIds[0] is string && data.trackIds[0].size() <= 128))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // --- Collection Rules ---
+
+    match /users/{userId}/public/profile {
+      allow get: if isValidId(userId);
+      allow create: if isVerified() && isOwner(userId) && isValidUserPublicProfile(incoming())
+        && incoming().createdAt == request.time && incoming().updatedAt == request.time;
+      allow update: if isVerified() && isOwner(userId) && isValidUserPublicProfile(incoming())
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'role', 'bio', 'avatarHue', 'updatedAt']);
+    }
+
+    match /users/{userId}/private/info {
+      allow get: if isOwner(userId) && isValidId(userId);
+      allow create: if isVerified() && isOwner(userId) && isValidId(userId)
+        && isValidUserPrivateInfo(incoming()) && incoming().updatedAt == request.time;
+      allow update: if isVerified() && isOwner(userId) && isValidId(userId)
+        && isValidUserPrivateInfo(incoming())
+        && incoming().uid == existing().uid
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['email', 'updatedAt']);
+    }
+
+    match /users/{userId}/likedTracks/{trackId} {
+      allow get: if isOwner(userId) && isValidId(userId) && isValidId(trackId);
+      allow list: if isOwner(userId) && isValidId(userId);
+      allow create: if isVerified() && isOwner(userId) && isValidId(userId) && isValidId(trackId)
+        && isValidLikedTrack(incoming(), userId, trackId);
+      allow delete: if isVerified() && isOwner(userId) && isValidId(userId) && isValidId(trackId);
+    }
+
+    match /artists/{artistId} {
+      allow get: if isValidId(artistId) && existing().visibility == 'public';
+      allow list: if existing().visibility == 'public';
+      allow create: if isVerified() && isValidId(artistId) && isValidArtist(incoming())
+        && incoming().ownerId == request.auth.uid
+        && incoming().createdAt == request.time && incoming().updatedAt == request.time;
+      allow update: if isVerified() && isValidId(artistId) && isValidArtist(incoming())
+        && existing().ownerId == request.auth.uid
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['name', 'genre', 'location', 'bio', 'payoutHandle', 'coverPreset', 'updatedAt']);
+    }
+
+    match /tracks/{trackId} {
+      allow get: if isValidId(trackId) && existing().visibility == 'public';
+      allow list: if existing().visibility == 'public';
+      allow create: if isVerified() && isValidId(trackId) && isValidTrack(incoming())
+        && incoming().ownerId == request.auth.uid
+        && incoming().playCount == 0
+        && incoming().createdAt == request.time && incoming().updatedAt == request.time
+        && exists(/databases/$(database)/documents/artists/$(incoming().artistId))
+        && get(/databases/$(database)/documents/artists/$(incoming().artistId)).data.ownerId == request.auth.uid;
+      allow update: if isVerified() && isValidId(trackId) && isValidTrack(incoming())
+        && incoming().ownerId == existing().ownerId
+        && incoming().artistId == existing().artistId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          (
+            existing().ownerId == request.auth.uid
+            && incoming().playCount == existing().playCount
+            && incoming().diff(existing()).affectedKeys().hasOnly(['title', 'album', 'genre', 'linerNotes', 'coverPreset', 'updatedAt'])
+          ) || (
+            incoming().playCount == existing().playCount + 1
+            && incoming().diff(existing()).affectedKeys().hasOnly(['playCount', 'updatedAt'])
+          )
+        );
+      allow delete: if isVerified() && isValidId(trackId) && existing().ownerId == request.auth.uid;
+    }
+
+    match /tips/{tipId} {
+      allow get: if isValidId(tipId) && (existing().visibility == 'public' || (isSignedIn() && existing().senderId == request.auth.uid));
+      allow list: if existing().visibility == 'public' || (isSignedIn() && existing().senderId == request.auth.uid);
+      allow create: if isVerified() && isValidId(tipId) && isValidTip(incoming());
+    }
+
+    match /forumThreads/{threadId} {
+      allow get: if isValidId(threadId) && existing().visibility == 'public';
+      allow list: if existing().visibility == 'public';
+      allow create: if isVerified() && isValidId(threadId) && isValidForumThread(incoming())
+        && incoming().authorId == request.auth.uid
+        && incoming().replyCount == 0
+        && incoming().voteCount == 0
+        && incoming().createdAt == request.time && incoming().updatedAt == request.time;
+      allow update: if isVerified() && isValidId(threadId) && isValidForumThread(incoming())
+        && incoming().authorId == existing().authorId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          (
+            existing().authorId == request.auth.uid
+            && incoming().replyCount == existing().replyCount
+            && incoming().voteCount == existing().voteCount
+            && incoming().diff(existing()).affectedKeys().hasOnly(['title', 'body', 'category', 'updatedAt'])
+          ) || (
+            incoming().replyCount == existing().replyCount + 1
+            && incoming().voteCount == existing().voteCount
+            && incoming().diff(existing()).affectedKeys().hasOnly(['replyCount', 'updatedAt'])
+          ) || (
+            incoming().replyCount == existing().replyCount
+            && incoming().diff(existing()).affectedKeys().hasOnly(['voteCount', 'updatedAt'])
+            && (
+              (incoming().voteCount == existing().voteCount + 1 && existsAfter(/databases/$(database)/documents/forumThreads/$(threadId)/votes/$(request.auth.uid)))
+              || (incoming().voteCount == existing().voteCount - 1 && !existsAfter(/databases/$(database)/documents/forumThreads/$(threadId)/votes/$(request.auth.uid)))
+            )
+          )
+        );
+      allow delete: if isVerified() && isValidId(threadId) && existing().authorId == request.auth.uid;
+
+      match /replies/{replyId} {
+        allow get: if isValidId(threadId) && isValidId(replyId)
+          && get(/databases/$(database)/documents/forumThreads/$(threadId)).data.visibility == 'public';
+        allow list: if isValidId(threadId)
+          && get(/databases/$(database)/documents/forumThreads/$(threadId)).data.visibility == 'public';
+        allow create: if isVerified() && isValidId(threadId) && isValidId(replyId)
+          && isValidForumReply(incoming(), threadId)
+          && exists(/databases/$(database)/documents/forumThreads/$(threadId));
+        allow delete: if isVerified() && isValidId(threadId) && isValidId(replyId)
+          && existing().authorId == request.auth.uid;
+      }
+
+      match /votes/{voteUserId} {
+        allow get: if isValidId(threadId) && isValidId(voteUserId) && isOwner(voteUserId);
+        allow create: if isVerified() && isValidId(threadId) && isValidId(voteUserId)
+          && isValidForumVote(incoming(), threadId, voteUserId)
+          && exists(/databases/$(database)/documents/forumThreads/$(threadId));
+        allow delete: if isVerified() && isValidId(threadId) && isValidId(voteUserId)
+          && isOwner(voteUserId);
+      }
+    }
+
+    match /playlists/{playlistId} {
+      allow get: if isSignedIn() && isValidId(playlistId) && existing().ownerId == request.auth.uid;
+      allow list: if isSignedIn() && existing().ownerId == request.auth.uid;
+      allow create: if isVerified() && isValidId(playlistId) && isValidPlaylist(incoming())
+        && incoming().createdAt == request.time && incoming().updatedAt == request.time;
+      allow update: if isVerified() && isValidId(playlistId) && isValidPlaylist(incoming())
+        && existing().ownerId == request.auth.uid
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['name', 'description', 'trackIds', 'updatedAt']);
+      allow delete: if isVerified() && isValidId(playlistId) && existing().ownerId == request.auth.uid;
+    }
+  }
+}
